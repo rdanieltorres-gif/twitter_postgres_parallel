@@ -6,13 +6,19 @@ echo '==========================================================================
 echo 'load pg_denormalized'
 echo '================================================================================'
 # FIXME: implement this with GNU parallel
+time parallel ./load_denormalized.sh ::: $files
 
 echo '================================================================================'
 echo 'load pg_normalized'
 echo '================================================================================'
 # FIXME: implement this with GNU parallel
+time parallel python3 load_tweets.py --db=postgresql+psycopg2://postgres:pass@localhost:11724/postgres --inputs={} ::: $files
 
 echo '================================================================================'
 echo 'load pg_normalized_batch'
 echo '================================================================================'
 # FIXME: implement this with GNU parallel
+time parallel python3 load_tweets_batch.py \
+    --db=postgresql+psycopg2://postgres:pass@localhost:11725/postgres \
+    --inputs={} \
+    ::: $files

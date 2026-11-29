@@ -206,10 +206,6 @@ def _insert_tweets(connection,input_tweets):
         ########################################
         # insert into the users table
         ########################################
-        if tweet['user']['url'] is None:
-            user_id_urls = None
-        else:
-            user_id_urls = get_id_urls(tweet['user']['url'])
 
         users.append({
             'id_users':tweet['user']['id'],
@@ -218,7 +214,7 @@ def _insert_tweets(connection,input_tweets):
             'screen_name':remove_nulls(tweet['user']['screen_name']),
             'name':remove_nulls(tweet['user']['name']),
             'location':remove_nulls(tweet['user']['location']),
-            'id_urls':user_id_urls,
+            'url':remove_nulls(tweet['user']['url']),
             'description':remove_nulls(tweet['user']['description']),
             'protected':tweet['user']['protected'],
             'verified':tweet['user']['verified'],
@@ -322,10 +318,9 @@ def _insert_tweets(connection,input_tweets):
             urls = tweet['entities']['urls']
 
         for url in urls:
-            id_urls = get_id_urls(url['expanded_url'])
             tweet_urls.append({
                 'id_tweets':tweet['id'],
-                'id_urls':id_urls,
+                'url':remove_nulls(url['expanded_url']),
                 })
 
         ########################################
@@ -381,10 +376,9 @@ def _insert_tweets(connection,input_tweets):
                 media = []
 
         for medium in media:
-            id_urls = get_id_urls(medium['media_url'])
             tweet_media.append({
                 'id_tweets':tweet['id'],
-                'id_urls':id_urls,
+                'url':remove_nulls(medium['media_url']),
                 'type':medium['type']
                 })
 
@@ -417,10 +411,6 @@ def _insert_tweets(connection,input_tweets):
             '''
             +
             ','.join([f"(:id_tweets{i},:id_users{i},:created_at{i},:in_reply_to_status_id{i},:in_reply_to_user_id{i},:quoted_status_id{i},ST_GeomFromText(:geo_str{i} || '(' || :geo_coords{i} || ')'), :retweet_count{i},:quote_count{i},:favorite_count{i},:withheld_copyright{i},:withheld_in_countries{i},:place_name{i},:country_code{i},:state_code{i},:lang{i},:text{i},:source{i})" for i in range(len(tweets))])
-            +
-            '''
-            ON CONFLICT DO NOTHING
-            '''
             )
         res = connection.execute(sql, { key+str(i):value for i,tweet in enumerate(tweets) for key,value in tweet.items() })
 
@@ -436,7 +426,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
 
     # create database connection
-    engine = sqlalchemy.create_engine(args.db, connect_args={
+    engine = sqlalchemy.create_engine(args.db, hide_parameters=True, connect_args={
         'application_name': 'load_tweets.py --inputs '+' '.join(args.inputs),
         })
     connection = engine.connect()
